@@ -1,0 +1,2 @@
+# Optional: Chroma as the vector store ([vector_store] backend = "chroma")
+chromadb>=0.5

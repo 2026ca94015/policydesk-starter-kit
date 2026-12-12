@@ -1,0 +1,10 @@
+# PolicyDesk starter kit — Design Document v2.0 §8.2 reference stack
+python-docx>=1.1          # document handling
+pypdf>=4.0                # document handling
+beautifulsoup4>=4.12      # document handling
+numpy>=1.24
+tomli>=2.0; python_version < "3.11"   # reads config.toml on Python 3.9 and 3.10
+sentence-transformers>=3.0  # embeddings, local
+faiss-cpu>=1.8            # vector store (default)
+fastapi>=0.110            # interface
+uvicorn>=0.29             # serves the FastAPI app

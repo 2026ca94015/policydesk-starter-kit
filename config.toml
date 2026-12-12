@@ -1,0 +1,48 @@
+# PolicyDesk starter kit — configuration (defaults follow Design Document v2.0, §8.2 reference stack)
+# Change settings here before changing code. After changing [corpus], [index], [embeddings] or
+# [vector_store], rebuild with:  python run.py index
+
+[corpus]
+path = "data/meridian-corpus"        # your corpus folder (released in week 4)
+
+[index]
+chunk_words = 180                    # target words per chunk
+overlap_words = 30
+
+[embeddings]
+# §8.2: sentence-transformers, local. The model downloads once (~90 MB) on the first index build.
+model = "all-MiniLM-L6-v2"
+
+[vector_store]
+# §8.2: Qdrant local mode, Chroma or FAISS.
+backend = "faiss"                    # "faiss" | "qdrant" | "chroma"
+path = ".index"                      # built automatically; delete it to force a rebuild
+
+[retrieval]
+top_k = 4
+
+[llm]
+# §8.2: Ollama with a small local model by default; any hosted API permitted, costed at the rate card.
+backend = "ollama"                   # "ollama" | "openai" (any OpenAI-compatible hosted API)
+model = "qwen2.5:1.5b"
+host = "http://localhost:11434"      # Ollama address
+temperature = 0.0
+timeout_secs = 120
+# Hosted APIs only:
+base_url = "https://api.openai.com/v1"
+api_key_env = "POLICYDESK_API_KEY"   # name of the environment variable holding your key
+size_class = "small"                 # "small" or "large" — selects the rate-card row
+
+[ocr]
+# §5.1: optional OCR module for the scanned sets (Tesseract). Card 4 in particular.
+enabled = false
+language = "eng"
+
+[server]
+# §8.2: FastAPI interface — ungraded beyond usability for a five-minute demonstration.
+host = "127.0.0.1"
+port = 8000
+
+[logs]
+cost_log = "logs/cost_log.csv"       # §8.1 required per-query log
+ingest_report = "logs/ingest_report.csv"

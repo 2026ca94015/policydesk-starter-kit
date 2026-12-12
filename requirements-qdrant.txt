@@ -1,0 +1,2 @@
+# Optional: Qdrant local mode as the vector store ([vector_store] backend = "qdrant")
+qdrant-client>=1.9
