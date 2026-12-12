@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # PolicyDesk starter kit — STL ZG686 Mini-Project I
 
 Built to Design Document v2.0, §5.1. A deliberately naive PolicyDesk that works from the first command:
@@ -52,3 +53,6 @@ python run.py                            # builds the index on first run, then h
 | `logs/` | `cost_log.csv` (one row per query) and `ingest_report.csv` |
 
 Optional extras: `requirements-qdrant.txt`, `requirements-chroma.txt`, `requirements-ocr.txt`.
+=======
+
+>>>>>>> b854b4d97789e7564e57c611cf4dc7a4abd26715
