@@ -48,6 +48,7 @@ def run(questions_path, cfg, out_dir="reports"):
               "| Cost and latency | Value |", "|---|---:|",
               f"| Median cost per query | ₹{statistics.median(costs) if costs else 0:.4f} |",
               f"| p95 cost per query | ₹{p95(costs):.4f} |",
+              f"| Max cost per query | ₹{max(costs) if costs else 0:.4f} |",
               f"| Mean cost per answered query | ₹{(sum(answered) / len(answered)) if answered else 0:.4f} |",
               f"| Median latency | {statistics.median(lat) if lat else 0:.0f} ms |",
               f"| p95 latency | {p95(lat):.0f} ms |", "",
@@ -69,6 +70,6 @@ def run(questions_path, cfg, out_dir="reports"):
         if by[c]:
             print(f"  {c:<11} {sum(by[c]):>3} / {len(by[c]):<3} {sum(by[c]) / len(by[c]):>5.0%}")
     print(f"  {'all':<11} {total:>3} / {len(rows):<3} {total / max(1, len(rows)):>5.0%}")
-    print(f"\nMedian cost Rs {statistics.median(costs) if costs else 0:.4f} · p95 cost Rs {p95(costs):.4f} · p95 latency {p95(lat):.0f} ms")
+    print(f"\nMedian cost Rs {statistics.median(costs) if costs else 0:.4f} · p95 cost Rs {p95(costs):.4f} · max cost Rs {max(costs) if costs else 0:.4f} · p95 latency {p95(lat):.0f} ms")
     print(f"Report: {md.relative_to(cfg['_root'])}")
     return results

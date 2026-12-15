@@ -20,6 +20,9 @@ path = ".index"                      # built automatically; delete it to force a
 
 [retrieval]
 top_k = 4
+# Abstain (and skip the language model, so the query costs only the embedding) when the best
+# passage scores below this. Practice set: no-answer questions top out at 0.398, real ones start at 0.422.
+min_score = 0.41
 
 [llm]
 # §8.2: Ollama with a small local model by default; any hosted API permitted, costed at the rate card.
