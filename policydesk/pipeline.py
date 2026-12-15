@@ -87,6 +87,27 @@ def _words(s):
 _DATE = re.compile(r"\d+\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*", re.I)
 
 
+# Stale rule (scope map rows P01-P04; Memo 4): when several versions of one policy are retrieved
+# (same file name once "_vN" and the year are removed), use only the newest one. Newest = latest
+# "Effective" date inside the document, then the year in the file name.
+_VERSIONED = re.compile(r"(_v\d+)?_((?:19|20)\d\d)\.\w+$")
+_EFFECTIVE = re.compile(r"Effective\s+(\d{1,2})\s+([A-Za-z]{3})[a-z]*\s+((?:19|20)\d\d)")
+_MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
+
+
+def _versions(chunks):
+    """{document: (family, newness)} for documents whose file name carries a year."""
+    out = {}
+    for c in chunks:
+        m = _VERSIONED.search(c.document)
+        if not m or c.document in out and out[c.document][1][0]:
+            continue
+        e = _EFFECTIVE.search(c.text)
+        eff = (int(e[3]), _MONTHS.index(e[2].lower()) + 1, int(e[1])) if e and e[2].lower() in _MONTHS else ()
+        out[c.document] = (c.document[:m.start()], (eff, int(m[2])))   # family ignores version, year, extension
+    return out
+
+
 def _figures(s):
     return {n.replace(",", "") for n in re.findall(r"\d[\d,]*\d|\d", _DATE.sub(" ", s))}
 
@@ -109,6 +130,8 @@ class PolicyDesk:
         self.top_k = self.cfg["retrieval"].get("top_k", 4)
         self.min_score = self.cfg["retrieval"].get("min_score", 0.0)
         self._embed_secs = 0.0
+        self.versions = _versions(self.index.chunks)
+        self._newest = set()   # newest versions chosen for the current question
 
     # ── stage 1: retrieval ──
     def retrieve(self, question):
@@ -116,7 +139,13 @@ class PolicyDesk:
         qvec = self.index.embedder.encode([question])[0]
         hits = self.index.search(qvec, self.top_k)
         self._embed_secs = time.perf_counter() - t0
-        return hits
+        # Several versions of one policy retrieved: keep only the newest, drop superseded ones.
+        families = {}
+        for d in {c.document for c, _ in hits if c.document in self.versions}:
+            families.setdefault(self.versions[d][0], []).append(d)
+        self._newest = {max(ds, key=lambda d: self.versions[d][1]) for ds in families.values() if len(ds) > 1}
+        stale = {d for ds in families.values() if len(ds) > 1 for d in ds} - self._newest
+        return [(c, s) for c, s in hits if c.document not in stale]
 
     def relevant(self, hits):
         """True if the best passage scores at least [retrieval] min_score."""
@@ -170,7 +199,11 @@ class PolicyDesk:
                             [Citation(pc.document, pc.section, ps), Citation(fc.document, fc.section, fs)])
         citations = []
         if hits:
-            c, _ = hits[0]
+            # Cite the newest version of the policy the best passage is about (Leave_FAQ -> Leave_Policy_v3),
+            # else the best passage itself.
+            topic = hits[0][0].document.split("_")[0]
+            c, _ = next(((c, s) for c, s in hits if c.document in self._newest
+                         and c.document.split("_")[0] == topic), hits[0])
             citations.append(Citation(c.document, c.section, c.text))
         return Response(query_id, question, "answered", gen.text, citations)
 
