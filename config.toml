@@ -49,3 +49,4 @@ port = 8000
 [logs]
 cost_log = "logs/cost_log.csv"       # §8.1 required per-query log
 ingest_report = "logs/ingest_report.csv"
+audit_log = "audit/answers_{year}.jsonl"  # card rows 3 and 6: one record per query, kept 7 years, 10% flagged for weekly review

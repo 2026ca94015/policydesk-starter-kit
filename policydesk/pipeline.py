@@ -19,6 +19,7 @@ from dataclasses import asdict, dataclass, field
 
 from . import config as cfgmod
 from . import index as idx
+from .audit import AuditLog
 from .cost import CostLog
 from .llm import Generation, make_llm
 
@@ -127,6 +128,8 @@ class PolicyDesk:
         self.index = idx.VectorIndex.load(folder, self.cfg)
         self.llm = make_llm(self.cfg)
         self.cost_log = CostLog(cfgmod.resolve(self.cfg, self.cfg["logs"]["cost_log"]))
+        self.audit_log = AuditLog(cfgmod.resolve(self.cfg, self.cfg["logs"]["audit_log"]),
+                                  cfgmod.resolve(self.cfg, self.cfg["corpus"]["path"]), self.index.chunks)
         self.top_k = self.cfg["retrieval"].get("top_k", 4)
         self.min_score = self.cfg["retrieval"].get("min_score", 0.0)
         self._embed_secs = 0.0
@@ -221,6 +224,7 @@ class PolicyDesk:
         # The query embedding runs on a local model, so it is costed per compute-minute (§8.1) as well.
         resp.cost_rs = self.cost_log.write(query_id, gen.model, gen.tokens_in, gen.tokens_out, 0, gen.local_secs + self._embed_secs)
         resp.latency_ms = int((time.perf_counter() - t0) * 1000)
+        self.audit_log.write(resp, gen.model)
         return resp
 
 
