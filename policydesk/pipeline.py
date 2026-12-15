@@ -54,6 +54,14 @@ Extracts:
 Question: {question}
 Answer:"""
 
+# Abstain rules (docs/scope_map_v2.xlsx rows P15, P16, P19-P22; Memo 4 "If the document is missing").
+ABSTAIN_BELOW = 0.41   # top retrieval score below this = no verified supporting document
+# Topics whose verified source (remote-work-notes.html) is missing from the corpus.
+SCOPED_OUT = ("work from home", "working from home", "remote work")
+# Team to contact (scope map column C); anything else goes to HR.
+TEAMS = {("stock option", "vesting", "esop"): "HR and Finance"}
+ABSTAIN_TEXT = "I can't verify this from an approved policy document. Please contact Ask {team}."
+
 
 class PolicyDesk:
     def __init__(self, cfg=None):
@@ -85,7 +93,11 @@ class PolicyDesk:
 
     # ── stage 3: answer ──
     def respond(self, query_id, question, hits, gen):
-        """Decide status and citations. Baseline: always 'answered', cite the top passage only."""
+        """Decide status and citations. Abstain when no verified document supports the answer."""
+        q = question.lower()
+        if not hits or hits[0][1] < ABSTAIN_BELOW or any(t in q for t in SCOPED_OUT):
+            team = next((v for keys, v in TEAMS.items() if any(k in q for k in keys)), "HR")
+            return Response(query_id, question, "abstained", ABSTAIN_TEXT.format(team=team), [])
         citations = []
         if hits:
             c, _ = hits[0]
